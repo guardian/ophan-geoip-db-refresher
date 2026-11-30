@@ -11,26 +11,19 @@ jobs:
     permissions:
       id-token: write
       contents: read
+      pull-requests: write
     steps:
       # Checkout the branch
       - uses: actions/checkout@v3
-      # Java is needed for the Scala Play app
-      - uses: actions/setup-java@v3
-        with:
-          java-version: '11'
-          distribution: 'corretto'
-          cache: 'sbt'
+      - uses: guardian/setup-scala@v2
       # Build CDK and Play (in sequence)
       - run: ./scripts/ci.sh
         shell: bash
-      # Fetch AWS credentials, allowing us to upload to Riff-Raff (well, S3)
-      - uses: aws-actions/configure-aws-credentials@v2
-        with:
-          role-to-assume: ${{ secrets.GU_RIFF_RAFF_ROLE_ARN }}
-          aws-region: eu-west-1
       # Upload our build artifacts to Riff-Raff (well, S3)
-      - uses: guardian/actions-riff-raff@v2
+      - uses: guardian/actions-riff-raff@v4
         with:
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+          roleArn: ${{ secrets.GU_RIFF_RAFF_ROLE_ARN }}
           projectName: geoip-db-refresher
           buildNumberOffset: 221
           config: |
